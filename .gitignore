@@ -1,0 +1,23 @@
+# build output
+out/
+
+# third-party binaries (dgVoodoo2, DSOAL/OpenAL Soft) and the released packages: restore them with
+# tools\extract-payload.ps1 from a released RequiemHD_Setup.exe, never commit them
+payload/*
+!payload/reqfix.ini
+!payload/dgVoodoo.conf
+!payload/licenses/
+releases/
+
+# game files: never part of the repository (copyright Monolith / GOG)
+testgame/
+
+# working notes: stay local, never in a public repo
+STAND.md
+
+# notes, studies and analysis helpers from the making: stay local (archived privately)
+docs/*
+!docs/screens/
+tools/*
+!tools/extract-payload.ps1
+tests/ILCompare.cs

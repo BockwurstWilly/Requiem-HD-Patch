@@ -1,0 +1,32 @@
+Requiem: Avenging Angel HD Patch 2.3 - Drittanbieter-Komponenten / third-party components
+==========================================================================================
+
+dgVoodoo2 2.87.5  (DDraw.dll, D3DImm.dll, Glide.dll, Glide2x.dll, Glide3x.dll, dgVoodooCpl.exe)
+  (c) Dege - freeware, unmodified binaries of the official release
+  https://github.com/dege-diosg/dgVoodoo2/releases/tag/v2.87.5
+  http://dege.freeweb.hu/dgVoodoo2/
+
+DSOAL r697  (dsound.dll)
+  (c) Chris Robinson and contributors - GNU LGPL 2.1 (DSOAL-License.txt)
+  unmodified binary, source: https://github.com/kcat/dsoal
+  commit e11128250439d586483ee6598d1670ab52ab5e37
+
+OpenAL Soft r10852  (dsoal-aldrv.dll)
+  (c) Chris Robinson and contributors - GNU LGPL 2 (OpenALSoft-License.txt)
+  unmodified binary from the DSOAL release, source: https://github.com/kcat/openal-soft
+  commit 4a52288b772d1722713675f71bb30f321e78fd80
+
+Requiem HD Patch  (dinput.dll, RequiemLauncher.exe, RequiemHD_Setup.exe)
+  Made by BockwurstWilly using generative AI. Licence: PolyForm Noncommercial 1.0.0
+  https://github.com/BockwurstWilly/Requiem-HD-Patch
+
+German patch v1.1 ("Requiem- Avanging Angel German Patch", embedded installer)
+  (c) ganimed - included unchanged with the author's permission; optional, run by the setup
+  SHA-256 38B3679C8A9F1F7FB027920DB2DA35683449D3DFF4CA0B35BFD129BDB47652F4
+
+Not included, used from the GOG installation: the game files, GOG's WINMM.DLL (CD music as
+OGG, copied as OGGMM.dll during setup) and the game artwork/font shown by the launcher.
+
+Requiem: Avenging Angel (c) 1999 The 3DO Company. Requiem: Avenging Angel, Cyclone Studios,
+3DO and their logos are trademarks of their respective owners. This patch is an unofficial
+fan project and contains no game files.
