@@ -1,13 +1,27 @@
 # Requiem: Avenging Angel – HD Patch & Launcher
 
-An unofficial HD patch for the GOG release of **Requiem: Avenging Angel** (Cyclone Studios / 3DO, 1999). One setup
-makes the game run well on Windows 10 and 11: visible videos, a clean picture at the monitor's resolution, working CD
-music and EAX audio, a mouse that behaves like in a modern shooter, complete subtitles, and a launcher with all
-settings in one place. Uninstalling restores the game folder byte for byte.
+Unofficial patch for the **GOG edition** on **Windows 10 and 11**. Play with the original engine, high-resolution graphics, CD music, EAX and modern mouse controls.
 
-*Inoffizieller HD-Patch für die GOG-Version – deutsche Kurzfassung unten.*
+| Download | English | Deutsch |
+| --- | --- | --- |
+| [**2.3 · Stable**](https://github.com/BockwurstWilly/Requiem-HD-Patch/releases/tag/v2.3) | Current stable release | Aktuelle stabile Version |
+| [**2.4 Beta 1 R3 · Pre-release**](https://github.com/BockwurstWilly/Requiem-HD-Patch/releases/tag/v2.4.0-beta.1.3) | New launcher, Glide Alt+Tab and diagnostics | Neuer Launcher, Alt+Tab unter Glide und Diagnose |
 
-![The Requiem HD launcher, graphics settings page](docs/screens/launcher_graphics.jpg)
+**[Download R3 ZIP](https://github.com/BockwurstWilly/Requiem-HD-Patch/releases/download/v2.4.0-beta.1.3/RequiemHD_Patch_2.4.0-beta.1.3.zip)** · [R3 source code](https://github.com/BockwurstWilly/Requiem-HD-Patch/tree/v2.4.0-beta.1.3) · [Deutsch](#deutsch)
+
+![Requiem HD 2.4 Beta 1 R3 launcher showing graphics settings](docs/screens/launcher_r3.png)
+
+## What's new in 2.4 Beta 1 R3
+
+The redesigned launcher uses the original game engine. Glide now starts from a local copy of `3DFX.exe` for Alt+Tab. Fresh installs use direct menu mouse input. Updates keep your settings.
+
+The optional **Mouse → Engine fix** is off by default. It targets microstutter only on the verified German v1.1 Glide build. Results may vary. Direct3D is unaffected.
+
+### Diagnostics · Diagnose
+
+Startup failures, errors and exits within 30 seconds can open a report, even if you quit intentionally. Review the local file in `%LOCALAPPDATA%\RequiemHD\Diagnose` before sharing. **Yes** opens a draft addressed to **bockwurstwilly@posteo.de**. Nothing is sent automatically.
+
+Bei Startproblemen, Fehlern oder einem Spielende innerhalb von 30 Sekunden kann ein Bericht erscheinen, auch wenn du selbst beendet hast. Prüfe den lokalen Bericht vor dem Teilen. **Ja** öffnet einen E-Mail-Entwurf. Du entscheidest, ob du ihn abschickst.
 
 ## What it does
 
@@ -15,7 +29,7 @@ settings in one place. Uninstalling restores the game folder byte for byte.
 |---|---|
 | Invisible videos, flickering main menu | GOG mixes an old DirectDraw wrapper with nGlide. The patch uses dgVoodoo2 for both Glide and DirectDraw. |
 | Picture | Rendered at the highest 4:3 resolution the monitor offers, 8x anti-aliasing, scaled cleanly with borders. |
-| Frame drops in fullscreen | In exclusive fullscreen the game can fall to about 27 fps. The patch uses borderless fullscreen: steady 60 fps. |
+| Frame drops in fullscreen | In exclusive fullscreen the game can fall to about 27 fps. The patch uses borderless fullscreen to avoid the exclusive fullscreen slowdown. |
 | Missing CD music | The OGG music GOG ships is never loaded on current Windows. The setup wires it up again. |
 | 3D audio | EAX and DirectSound3D, the game's original features, through DSOAL and OpenAL Soft; optional headphone HRTF. |
 | Mouse look | Made for 400 dpi mice: far too fast and coarse today, slow movements swallowed by Windows pointer acceleration. The patch scales the look speed and reads raw mouse input. |
@@ -39,6 +53,8 @@ state before the HD patch is restored (with the German patch, if it was installe
 GOG Galaxy's "Verify / Repair" removes the patch. Run the setup again afterwards; your settings stay.
 
 ## Building
+
+The main branch contains the stable 2.3 code. For R3, use the [tagged source](https://github.com/BockwurstWilly/Requiem-HD-Patch/tree/v2.4.0-beta.1.3) and the matching R3 installer.
 
 - Windows with Visual Studio 2022 Build Tools (x86 `cl` and `rc`, Roslyn `csc`) and .NET Framework 4.
 - Third-party binaries are not part of the repository. Run `tools\extract-payload.ps1` once with a released
@@ -92,12 +108,18 @@ Game files are not part of the repository.
 Made by BockwurstWilly using generative AI. Licence: [PolyForm Noncommercial 1.0.0](LICENSE) (own code; the bundled
 components keep their own licences, see `THIRD-PARTY.txt`).
 
-## Deutsch (Kurzfassung)
+## Deutsch
 
 Inoffizieller HD-Patch für die GOG-Version von **Requiem: Avenging Angel** unter Windows 10/11: sichtbare Videos,
 sauberes Bild in Monitorauflösung, CD-Musik und EAX, Maus wie in einem modernen Shooter, vollständige Untertitel und
 ein Launcher für alle Einstellungen. Der Deutschpatch v1.1 von ganimed ist enthalten (mit seiner Erlaubnis).
 
-Installation: Spiel über GOG installieren, `RequiemHD_Patch_<Version>.zip` aus den [Releases](../../releases)
+### Neu in 2.4 Beta 1 R3
+
+Der überarbeitete Launcher startet das Spiel mit der Originalengine. Für Alt+Tab verwendet Glide eine lokale Kopie von `3DFX.exe`. Bei Neuinstallationen reagiert die Menümaus direkt. Beim Update bleiben deine Einstellungen erhalten.
+
+Der optionale **Engine-Fix** unter **Maus** ist standardmäßig aus. Du kannst ihn bei Mikrorucklern mit der geprüften deutschen v1.1 unter Glide testen. Ein allgemeiner Vorteil ist bisher nicht belegt. Direct3D bleibt unverändert.
+
+Installiere das Spiel über GOG. Anschließend `RequiemHD_Patch_<Version>.zip` aus den [Releases](../../releases)
 entpacken, `RequiemHD_Setup.exe` starten, danach über „Requiem - HD Launcher“ spielen. Die Deinstallation stellt den
 Stand vor dem HD-Patch bytegenau wieder her. Die ausführliche Anleitung liegt als `Liesmich - Readme.txt` im Paket.
