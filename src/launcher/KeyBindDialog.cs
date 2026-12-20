@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -7,7 +7,7 @@ using System.Windows.Forms;
 namespace RequiemHD
 {
     /// <summary>Assign keys / mouse buttons to one action. Works on a copy until OK.</summary>
-    class KeyBindDialog : Form
+    partial class KeyBindDialog : Form
     {
         readonly GameConfig cfg;
         readonly byte action;
@@ -24,6 +24,7 @@ namespace RequiemHD
             keys = (byte[])cfg.Keys.Clone();
 
             Text = T.Get("kb_title");
+            DoubleBuffered = true;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = MaximizeBox = false;
             ShowInTaskbar = false;
@@ -71,9 +72,15 @@ namespace RequiemHD
             Refill(); // after scaling: chips are sized from the DPI-sized font
         }
 
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            Brass.Fade(e.Graphics, 0x302a22, 0x14110e, 0, 0, ClientSize.Width, ClientSize.Height);
+            Brass.Rim(e.Graphics, 0xb6996e, 0x695233, 0, 0, ClientSize.Width, ClientSize.Height);
+        }
+
         void Refill()
         {
-            list.Controls.Clear();
+            while (list.Controls.Count > 0) list.Controls[0].Dispose();
             for (int i = 0; i < 256; i++)
             {
                 if (keys[i] != action)
@@ -82,7 +89,7 @@ namespace RequiemHD
                 var chip = Theme.Button(InputNames.Name(input) + "   ✕");
                 chip.Font = Theme.Small;
                 var m = TextRenderer.MeasureText(chip.Text, Theme.Small);
-                chip.Size = new Size(m.Width + 24, m.Height + 10);
+                chip.Size = new Size(m.Width + Theme.Px(35), m.Height + Theme.Px(12));
                 chip.Margin = new Padding(4);
                 chip.Click += (o, e) => { keys[input] = GameConfig.Unbound; Refill(); };
                 list.Controls.Add(chip);

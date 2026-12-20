@@ -20,7 +20,7 @@ function Invoke-Checked([string]$what, [scriptblock]$cmd) {
 # --- dinput.dll proxy -------------------------------------------------------------------------
 Write-Host '== dinput.dll'
 Invoke-Checked 'dinput.dll' {
-    cmd /c "call `"$vcvars`" >nul 2>nul && cd /d `"$obj`" && rc /nologo /fo reqfix_dinput.res `"$src\dinput\reqfix_dinput.rc`" && cl /nologo /W3 /WX /O1 /LD /GS- /MT /D_CRT_SECURE_NO_WARNINGS `"$src\dinput\reqfix_dinput.c`" reqfix_dinput.res /link /DEF:`"$src\dinput\reqfix_dinput.def`" winmm.lib user32.lib kernel32.lib /OUT:dinput.dll"
+    cmd /c "call `"$vcvars`" >nul 2>nul && cd /d `"$obj`" && rc /nologo /fo reqfix_dinput.res `"$src\dinput\reqfix_dinput.rc`" && cl /nologo /W3 /WX /O1 /LD /MT /D_CRT_SECURE_NO_WARNINGS `"$src\dinput\reqfix_dinput.c`" reqfix_dinput.res /link /DEF:`"$src\dinput\reqfix_dinput.def`" winmm.lib user32.lib kernel32.lib advapi32.lib /OUT:dinput.dll"
 }
 
 # --- icon (generated, so the package carries no game artwork) -----------------------------------
@@ -57,12 +57,12 @@ foreach ($f in $frames) { $w.Write($f[1]) }
 $w.Close()
 
 # --- C# ---------------------------------------------------------------------------------------
-$refs = @('System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'Microsoft.CSharp.dll',
+$refs = @('System.dll','System.Management.dll','System.Xml.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'Microsoft.CSharp.dll',
           'System.IO.Compression.dll', 'System.IO.Compression.FileSystem.dll') |
     ForEach-Object { "/reference:$fw\$_" }
 $common = Get-ChildItem "$src\common\*.cs" | ForEach-Object { $_.FullName }
 $cscBase = @('/nologo', '/target:winexe', '/optimize+', '/warnaserror+', '/platform:anycpu', '/langversion:7.3',
-             "/win32manifest:$src\app.manifest", "/win32icon:$ico", '/utf8output',
+             "/win32manifest:$src\app.manifest", "/win32icon:$ico", '/utf8output','/codepage:65001',
              "/resource:$src\res\labs.png,res/labs.png") + $refs
 
 Write-Host '== RequiemLauncher.exe'
@@ -90,9 +90,9 @@ Write-Host ("== done: {0} ({1:N1} MB) SHA256 {2}" -f $setup, ((Get-Item $setup).
 # --- release package ----------------------------------------------------------------------------
 # out\release\RequiemHD_Patch_<version>\ : setup, readme, third-party notices, checksum  + the same as .zip
 $version = ([regex]::Match((Get-Content "$src\common\Text.cs" -Raw), 'Text = "([^"]+)"')).Groups[1].Value
-$name = "RequiemHD_Patch_$version"
+$name = "RequiemHD_Patch_2.4.0-beta.1.3"
 $rel = Join-Path $out "release\$name"
-if (Test-Path $rel) { Remove-Item $rel -Recurse -Force }
+
 New-Item -ItemType Directory -Force "$rel\Lizenzen - Licenses" | Out-Null
 Copy-Item $setup "$rel\RequiemHD_Setup.exe"
 Copy-Item "$root\README.txt" "$rel\Liesmich - Readme.txt"
@@ -100,6 +100,6 @@ Copy-Item "$root\THIRD-PARTY.txt" "$rel\Lizenzen - Licenses\THIRD-PARTY.txt"
 Copy-Item "$payload\licenses\*" "$rel\Lizenzen - Licenses\"
 "$hash *RequiemHD_Setup.exe" | Set-Content "$rel\RequiemHD_Setup.exe.sha256" -Encoding ASCII
 $zip = Join-Path $out "release\$name.zip"
-if (Test-Path $zip) { Remove-Item $zip }
-Compress-Archive -Path $rel -DestinationPath $zip
+
+Compress-Archive -Path $rel -DestinationPath $zip -Force
 Write-Host ("== release: {0} ({1:N1} MB)" -f $zip, ((Get-Item $zip).Length / 1MB))

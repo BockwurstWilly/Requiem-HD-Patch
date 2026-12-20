@@ -1,4 +1,4 @@
-Requiem: Avenging Angel HD Patch 2.3 - Drittanbieter-Komponenten / third-party components
+Requiem: Avenging Angel HD Patch 2.4 Beta 1 R3 - Drittanbieter-Komponenten / third-party components
 ==========================================================================================
 
 dgVoodoo2 2.87.5  (DDraw.dll, D3DImm.dll, Glide.dll, Glide2x.dll, Glide3x.dll, dgVoodooCpl.exe)

@@ -25,14 +25,24 @@ namespace RequiemHD
                 MessageBox.Show(T.Get("err_nogame"), "Requiem HD Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
-            if (snapshot != null)
+            try
             {
-                using (var form = new LauncherForm(dir))
-                    form.Snapshot(snapshot);
+                if (snapshot != null)
+                {
+                    using (var form = new LauncherForm(dir))
+                        form.Snapshot(snapshot);
+                    return 0;
+                }
+                using (var form = new LauncherForm(dir)) Application.Run(form);
+                Diagnosis.Finish();
                 return 0;
             }
-            Application.Run(new LauncherForm(dir));
-            return 0;
+            catch (Exception ex)
+            {
+                if (snapshot == null) Diagnosis.Failure(dir, "Launcher", ex);
+                else Console.Error.WriteLine(ex);
+                return 2;
+            }
         }
     }
 }

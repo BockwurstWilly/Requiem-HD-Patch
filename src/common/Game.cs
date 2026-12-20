@@ -12,7 +12,31 @@ namespace RequiemHD
     static class Game
     {
         public const string GogId = "1449581489";
+        public static string Digest(string file)
+        {
+            using (var h = SHA256.Create())
+            using (var input = File.OpenRead(file))
+                return BitConverter.ToString(h.ComputeHash(input)).Replace("-", "");
+        }
+        public static bool SupportsBudget(string dir)
+        {
+            return Digest(Path.Combine(dir, GlideExe)) == "3D87FA318A53B1D658E99EC412C33BCCA01EEC5A665646359882F671B2B53D65";
+        }
         public const string GlideExe = "3DFX.exe";
+        public const string GlideAlias = "RequiemGlide.exe";
+        // GOG's IgnoreAltTab rule selects 3DFX.exe by filename. Only use
+        // the optional local copy when it matches the installed build.
+        public static string GlidePath(string dir)
+        {
+            string original = Path.Combine(dir, GlideExe);
+            string alias = Path.Combine(dir, GlideAlias);
+            if (!File.Exists(alias)) return original;
+            using (var hash = SHA256.Create())
+            using (var a = File.OpenRead(original))
+            using (var b = File.OpenRead(alias))
+                return a.Length == b.Length && hash.ComputeHash(a).SequenceEqual(hash.ComputeHash(b))
+                    ? alias : original;
+        }
         public const string D3DExe = "D3D.exe";
         public const string ConfigFile = @"Gamers\latest.cfg";
         public const string BackupDir = "_HDPatch_Backup";
@@ -80,7 +104,7 @@ namespace RequiemHD
 
         public static bool IsRunning()
         {
-            return new[] { "3DFX", "D3D" }.Any(n => Process.GetProcessesByName(n).Length > 0);
+            return new[] { "3DFX", "D3D", Path.GetFileNameWithoutExtension(GlideAlias) }.Any(n => Process.GetProcessesByName(n).Length > 0);
         }
 
         /// <summary>

@@ -13,6 +13,14 @@ namespace RequiemHD
 {
     internal class Installer
     {
+        static bool Portable { get { return Environment.GetCommandLineArgs().Contains("/portable", StringComparer.OrdinalIgnoreCase); } }
+        static string Stamp(string dir) { return Path.Combine(dir, PatchDir, "RequiemGlide.sha256"); }
+        static bool Owned(string dir)
+        {
+            var alias = Path.Combine(dir, Game.GlideAlias);
+            return File.Exists(alias) && File.Exists(Stamp(dir)) && File.ReadAllText(Stamp(dir)).Trim() == Game.Digest(alias);
+        }
+
         public const string PatchDir = "_HDPatch";
 
         public const string LauncherExe = "RequiemLauncher.exe";
@@ -63,6 +71,9 @@ namespace RequiemHD
             {
                 throw new InvalidOperationException(T.Get("err_running"));
             }
+            string alias = Path.Combine(dir, Game.GlideAlias);
+            bool replaceAlias = Owned(dir);
+            if (!replaceAlias && File.Exists(alias)) throw new IOException(T.German ? "RequiemGlide.exe bereits vorhanden. Bitte zuerst umbenennen." : "RequiemGlide.exe already exists. Please rename it first.");
             if (o.GermanPatch != null && !GermanPatch.IsInstalled(dir))
             {
                 o.GermanPatch.Apply(dir, log);
@@ -126,6 +137,8 @@ namespace RequiemHD
                 PatchSettings.MigrateDgVoodoo(dir);
             }
             FixMusic(dir);
+            File.Copy(Path.Combine(dir, Game.GlideExe), alias, replaceAlias);
+            File.WriteAllText(Stamp(dir), Game.Digest(alias));
             if (o.Eax || o.ModernKeys)
             {
                 GameConfig gameConfig = GameConfig.LoadOrDefault(path);
@@ -149,17 +162,17 @@ namespace RequiemHD
             }
             string target = Path.Combine(dir, "RequiemLauncher.exe");
             Shortcut.Create(Path.Combine(dir, "Requiem - HD Launcher.lnk"), target, dir);
-            if (o.StartMenuShortcut)
+            if (!Portable && o.StartMenuShortcut)
             {
                 Shortcut.Create(Path.Combine(StartMenuDir(), "Requiem - HD Launcher.lnk"), target, dir);
                 Shortcut.Create(Path.Combine(StartMenuDir(), T.Get("lnk_uninstall") + ".lnk"), text3, dir, "/uninstall");
             }
-            if (o.DesktopShortcut)
+            if (!Portable && o.DesktopShortcut)
             {
                 Shortcut.Create(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Requiem - HD Launcher.lnk"), target, dir);
             }
             log(T.Get("log_shortcuts"));
-            Register(dir);
+            if (!Portable) Register(dir);
             log(T.Get("log_done"));
         }
 
@@ -239,6 +252,7 @@ namespace RequiemHD
             {
                 throw new InvalidOperationException(T.Get("err_nobackup"));
             }
+            if (Owned(dir)) Delete(Path.Combine(dir, Game.GlideAlias));
             string[] root = Root;
             foreach (string path in root)
             {
@@ -274,7 +288,7 @@ namespace RequiemHD
             {
                 log(T.Get("log_leftover", text4, ex.Message));
             }
-            if (RegisteredFor(dir))
+            if (!Portable && RegisteredFor(dir))
             {
                 Registry.CurrentUser.DeleteSubKeyTree("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\RequiemHDPatch", throwOnMissingSubKey: false);
             }
@@ -283,7 +297,7 @@ namespace RequiemHD
 
         private void DeleteShortcut(string lnk, string dir)
         {
-            if (File.Exists(lnk) && IsInside(Shortcut.Target(lnk), dir))
+            if (!Portable && File.Exists(lnk) && IsInside(Shortcut.Target(lnk), dir))
             {
                 Delete(lnk);
             }

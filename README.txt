@@ -1,4 +1,37 @@
-Requiem: Avenging Angel (GOG) - HD Patch 2.3
+Requiem: Avenging Angel (GOG) - HD Patch 2.4 Beta 1 R3
+
+R3 | Absturzbericht / Crash report
+Die Zeile "Startup" zeigt die erste Beobachtung des Spielfensters und
+ausgewaehlter DLLs in den ersten 5 Sekunden. Zeiten ab Start der Beobachtung
+in Millisekunden. * kennzeichnet DLLs aus dem Spielordner. Die Stichproben
+koennen kurze Ladevorgaenge verpassen. Geladen bedeutet nicht initialisiert.
+Startup records first observations of the game window and selected DLLs
+during the first 5 seconds, in ms from the start of sampling. * marks DLLs
+in the game directory. Brief loads can be missed. Loading does not prove
+successful initialization.
+
+NEU IN 2.4 BETA 1
+Der neue C#-Launcher startet Glide mit einer lokalen Kopie von 3DFX.exe
+(RequiemGlide.exe) fuer Alt+Tab. Die Menue-Maus reagiert bei Neuinstallation
+direkt. Bei Updates bleiben vorhandene Einstellungen erhalten.
+Maus > Engine-Fix (Glide) ist standardmaessig aus. Bei Mikrorucklern testen.
+Er greift nur mit der geprueften 3DFX.exe des German Patch v1.1.
+Bei Startfehlern, Fehlercodes oder Spielende vor 30 Sekunden erscheint ein
+Bericht. Das gilt auch bei schnellem Beenden von Hand. Die Datei liegt in
+%LOCALAPPDATA%\RequiemHD\Diagnose. Pruefe sie vor dem Teilen. Ein Klick auf
+Ja bereitet eine Mail an bockwurstwilly@posteo.de vor.
+Es wird nichts automatisch versendet.
+
+NEW IN 2.4 BETA 1
+The new C# launcher uses a local copy of 3DFX.exe for Glide and Alt+Tab.
+Direct menu input is the default on fresh installs. Updates keep existing settings.
+Mouse > Engine-Fix (Glide) is off by default. Try it for microstutter with
+the verified German patch v1.1 Glide executable. It has no effect in Direct3D.
+Launch errors, nonzero exits and exits within 30 seconds (including manual
+exits) produce a report in %LOCALAPPDATA%\RequiemHD\Diagnose. Review it
+before sharing. Yes prepares a message to bockwurstwilly@posteo.de.
+Nothing is sent automatically.
+
 =============================================
 
 DEUTSCH
@@ -22,7 +55,7 @@ Deutschpatch (enthalten)
   "HD-Patch deinstallieren", Windows "Apps & Features" -> "Requiem: Avenging Angel - HD Patch"
   oder das Setup erneut starten -> "Deinstallieren". Der Stand vor dem HD-Patch wird
   wiederhergestellt (mit Deutschpatch, falls er installiert war); Spielstaende und
-  Einstellungen bleiben erhalten.
+  Spieleinstellungen bleiben erhalten. Die HD-Konfiguration wird entfernt.
 
 Was der Patch behebt
   * Unsichtbare Videos und flackerndes Hauptmenue (GOG-DirectDraw-Wrapper + nGlide)
@@ -32,7 +65,7 @@ Was der Patch behebt
     (Windows-Mausbeschleunigung), Menue-Cursor viel zu schnell, durchflackernder Cursor
   * Einbrueche im Vollbild: Im exklusiven Vollbild faellt das Spiel nach kurzer Zeit auf ca.
     27 Bilder/s (jedes zweite Bild haengt ~70 ms beim Bildwechsel). Der Patch nutzt dgVoodoos
-    randloses Vollbild ("fake"), damit laeuft es konstant mit 60 Bildern/s.
+    randloses Vollbild ("fake"), um diese Einbrueche zu vermeiden.
   * Fehlende Untertitel: Kommentare aus dem Off (z.B. Malachi), Durchsagen und viele
     Gespraeche spielt das Original nur als Ton ab, auch mit "Text auf Bildschirm". Der Patch
     zeigt dafuer den Text aus Sound.txt an (Launcher -> Audio, abschaltbar).
@@ -51,7 +84,7 @@ Hinweise
   * GOG Galaxy "Dateien pruefen/reparieren" macht den Patch rueckgaengig -> Setup erneut
     ausfuehren ("Aktualisieren", Einstellungen bleiben).
   * Startest du das Spiel direkt (GOG Galaxy, 3DFX.exe), ist der Patch ebenfalls aktiv;
-    der Launcher ist nur fuer die Einstellungen und die Renderer-Wahl noetig.
+    die Startdiagnose und die Glide-Kopie fuer Alt+Tab erfordern den Launcher.
   * Diagnose bei Maus- oder Ruckelproblemen: leere Datei reqfix_debug.txt in den Spielordner
     legen -> reqfix_mouse.log (Mausabfragen und je Sekunde Bilder/s und Bildwechsel-Zeiten).
 
@@ -62,12 +95,12 @@ checks the files and installs. The German patch v1.1 by ganimed is included (unc
 his permission); it is preselected on a German Windows and installed before the HD patch,
 otherwise the English game is patched. Then start the game with "Requiem - HD Launcher".
 Uninstall via Windows "Apps & Features" (restores the state before the HD patch, keeps
-savegames and settings).
+saved games and game settings, removes HD settings).
 
 Fixes: invisible FMVs and flickering menu, missing CD music, stutter (timer resolution),
 modern mice (too fast, coarse steps, slow motion swallowed by Windows acceleration, menu
 cursor far too fast), fullscreen frame drops (exclusive fullscreen falls to ~27 fps; the
-patch uses dgVoodoo's borderless "fake" fullscreen: steady 60 fps), missing subtitles for
+patch uses dgVoodoo's borderless "fake" fullscreen), missing subtitles for
 off-screen speech (comments, announcements and many conversations played as audio only;
 optional in the launcher). Adds: dgVoodoo2 (Direct3D 11, scaled to the monitor, 8x MSAA),
 EAX via DSOAL (preselected), HRTF headphone option, and a launcher for graphics, audio,
@@ -84,7 +117,7 @@ Technical details
     - Raw Input mouse counts instead of DirectInput's accelerated, pixel-rounded motion;
       for "3DFX.exe" the GOG shim (IgnoreAltTab) blocks RegisterRawInputDevices (error 87),
       the proxy registers through win32u!NtUserRegisterRawInputDevices
-    - menu cursor slowed to desktop speed while a menu is open (no DirectInput polling)
+    - optional menu cursor scaling to desktop speed while a menu is open (no DirectInput polling)
     - subtitles: only the script speak command shows text, and only without its "no wait"
       argument; the three sound start functions are detoured in memory and show the
       Sound.txt text of every dialogue .mp3 that starts (if "text on screen" is on; a lower

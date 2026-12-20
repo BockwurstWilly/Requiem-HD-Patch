@@ -34,12 +34,13 @@ namespace RequiemHD
         // mouse
         public double LookScale = 0.25;
         public bool RawInput = true;
-        public bool MenuCursorDesktopSpeed = true;
+        public bool MenuCursorDesktopSpeed;
+        public bool MouseBudget;
 
         // game config (provider, options, key map)
         public GameConfig Config = new GameConfig();
 
-        public string ExePath { get { return Path.Combine(Dir, Renderer == "d3d" ? Game.D3DExe : Game.GlideExe); } }
+        public string ExePath { get { return Renderer == "d3d" ? Path.Combine(Dir, Game.D3DExe) : Game.GlidePath(Dir); } }
 
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -58,8 +59,9 @@ namespace RequiemHD
             var rf = IniDoc.Load(Path.Combine(dir, ReqfixIni));
             s.LookScale = ParseDouble(rf.Get("Mouse", "LookScale"), s.LookScale);
             s.RawInput = ParseInt(rf.Get("Mouse", "RawInput"), 1) != 0;
-            s.MenuCursorDesktopSpeed = !string.Equals(rf.Get("Mouse", "MenuCursorScale", "auto"), "1", StringComparison.Ordinal) &&
-                                       !string.Equals(rf.Get("Mouse", "MenuCursorScale", "auto"), "0", StringComparison.Ordinal);
+            s.MouseBudget = rf.Get("Engine", "MouseBudget", "0") == "1";
+            s.MenuCursorDesktopSpeed = !string.Equals(rf.Get("Mouse", "MenuCursorScale", "0"), "1", StringComparison.Ordinal) &&
+                                       !string.Equals(rf.Get("Mouse", "MenuCursorScale", "0"), "0", StringComparison.Ordinal);
             s.SubtitlesAllSpeech = ParseInt(rf.Get("Subtitles", "AllSpeech"), 1) != 0;
             var renderer = rf.Get("Launcher", "Renderer", "glide");
             s.Renderer = renderer == "d3d" ? "d3d" : "glide";
@@ -91,7 +93,9 @@ namespace RequiemHD
             var rf = IniDoc.Load(Path.Combine(Dir, ReqfixIni));
             rf.Set("Mouse", "LookScale", LookScale.ToString("0.00", Inv));
             rf.Set("Mouse", "RawInput", RawInput ? "1" : "0");
-            rf.Set("Mouse", "MenuCursorScale", MenuCursorDesktopSpeed ? "auto" : "1");
+            // 1 still installs the low-level mouse hook. 0 disables it.
+            rf.Set("Engine", "MouseBudget", MouseBudget ? "1" : "0");
+            rf.Set("Mouse", "MenuCursorScale", MenuCursorDesktopSpeed ? "auto" : "0");
             rf.Set("Subtitles", "AllSpeech", SubtitlesAllSpeech ? "1" : "0");
             rf.Set("Launcher", "Renderer", Renderer);
             rf.Save();

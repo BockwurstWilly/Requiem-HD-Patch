@@ -33,9 +33,11 @@
  * Settings: reqfix.ini in the game folder. Diagnostics: if reqfix_debug.txt
  * exists, mouse polls are logged to reqfix_mouse.log.
  *
- * Build (x86): cl /O1 /LD /GS- /MT reqfix_dinput.c /link /DEF:reqfix_dinput.def winmm.lib user32.lib /OUT:dinput.dll
+ * 6. [Engine] MouseBudget=1 enables the 2 ms Glide pump budget independently
+ * of the diagnostic marker. Build x86 with build.cmd.
  */
 #include <windows.h>
+#include <wincrypt.h>
 #include <mmsystem.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -83,6 +85,7 @@ static volatile LONG raw_dx, raw_dy;
 static volatile LONG raw_rel_events, raw_abs_events;
 
 static FILE *mouse_log;
+static BOOL budget_requested;
 static unsigned log_lines;
 static LARGE_INTEGER qpc_freq, qpc_start;
 
@@ -100,11 +103,12 @@ static void load_settings(void)
     char ini[MAX_PATH], buf[32];
 
     game_dir_file(ini, "reqfix.ini");
+    budget_requested = GetPrivateProfileIntA("Engine", "MouseBudget", 0, ini) == 1;
     GetPrivateProfileStringA("Mouse", "LookScale", "0.25", buf, sizeof(buf), ini);
     look_scale = (float)atof(buf);
     if (look_scale <= 0.0f)
         look_scale = 1.0f;
-    GetPrivateProfileStringA("Mouse", "MenuCursorScale", "auto", buf, sizeof(buf), ini);
+    GetPrivateProfileStringA("Mouse", "MenuCursorScale", "0", buf, sizeof(buf), ini);
     menu_scale_auto = lstrcmpiA(buf, "auto") == 0;
     menu_scale = menu_scale_auto ? 1.0f : (float)atof(buf);
     raw_mouse = GetPrivateProfileIntA("Mouse", "RawInput", 1, ini) != 0;
@@ -555,7 +559,6 @@ static void open_log(void)
         return;
     game_dir_file(path, "reqfix_mouse.log");
     mouse_log = fopen(path, "w");
-    QueryPerformanceFrequency(&qpc_freq);
     QueryPerformanceCounter(&qpc_start);
     if (mouse_log) {
         fprintf(mouse_log, "# ms callers(stack scan) lX lY lZ buttons hr\n");
@@ -598,7 +601,7 @@ static void log_poll(void *self, LONG *st, HRESULT hr)
 }
 
 /*
- * Frame timing (diagnostics only): the Glide imports that end a frame or touch the frame buffer
+ * Swap delimits the budget even without diagnostics. Optional timing imports
  * are wrapped through the exe's import table, and once per second the time spent in them is
  * logged - to tell a slow renderer from a slow game loop.
  */
@@ -627,6 +630,7 @@ static double qpc_ms(LONGLONG d)
     return (double)d * 1000.0 / (double)qpc_freq.QuadPart;
 }
 
+#include "loop.h"
 static void frame_report(LONGLONG now)
 {
     if (!ft_report)
@@ -643,13 +647,16 @@ static void frame_report(LONGLONG now)
 
 static void __stdcall Hook_grBufferSwap(DWORD interval)
 {
-    LONGLONG t0 = qpc_now(), t1;
+    LONGLONG t0 = mouse_log ? qpc_now() : 0, t1;
 
     real_swap(interval);
+    if (budget_enabled) ZeroMemory(&budget, sizeof(budget));
+    if (!mouse_log) return;
     t1 = qpc_now();
     ft_swap_ms += qpc_ms(t1 - t0);
     if (ft_last_swap && qpc_ms(t1 - ft_last_swap) > ft_max_frame)
         ft_max_frame = qpc_ms(t1 - ft_last_swap);
+    loop_report(ft_last_swap,t0,t1);
     ft_last_swap = t1;
     ft_swap_end = t1;
     ft_waiting = 1;
@@ -663,6 +670,7 @@ static int __stdcall Hook_grBufferNumPending(void)
 
     if (n == 0 && ft_waiting) { /* the game spins on this right after the swap */
         ft_wait_ms += qpc_ms(qpc_now() - ft_swap_end);
+        if (mouse_log) ls.pending_end=qpc_now();
         ft_waiting = 0;
     }
     return n;
@@ -717,9 +725,15 @@ static void *hook_import(const char *dll, const char *name, void *hook)
     return NULL;
 }
 
-static void hook_frame_timing(void)
+static void install_loop(void)
 {
     real_swap = (GrBufferSwap_t)hook_import("glide2x.dll", "_grBufferSwap@4", Hook_grBufferSwap);
+    if (real_swap)
+        loop_peek=(LoopPeekFn)hook_import("user32.dll","PeekMessageA",game_peek);
+    budget_enabled = budget_requested && real_swap && loop_peek;
+    if (!mouse_log) return;
+    fprintf(mouse_log,"# loop diagnostic peek=%d budget=%d\n",loop_peek!=NULL,budget_enabled);
+    if (!real_swap) return;
     real_pending = (GrBufferNumPending_t)hook_import("glide2x.dll", "_grBufferNumPending@0", Hook_grBufferNumPending);
     real_lfb_lock = (GrLfbLock_t)hook_import("glide2x.dll", "_grLfbLock@24", Hook_grLfbLock);
     real_lfb_unlock = (GrLfbUnlock_t)hook_import("glide2x.dll", "_grLfbUnlock@8", Hook_grLfbUnlock);
@@ -728,11 +742,24 @@ static void hook_frame_timing(void)
     fflush(mouse_log);
 }
 
+static void init_engine(const WCHAR *path)
+{
+    if (!QueryPerformanceFrequency(&qpc_freq) || qpc_freq.QuadPart <= 0) return;
+    open_log();
+    if (!budget_requested && !mouse_log) return;
+    if (path && supported_glide(path))
+        install_loop();
+    else if (mouse_log)
+        fprintf(mouse_log, "# loop disabled: unverified executable\n");
+}
+
 /* ---- DirectInput hooks ---------------------------------------------------- */
 
 static HRESULT STDMETHODCALLTYPE Hook_GetDeviceState(void *self, DWORD size, void *data)
 {
+    LONGLONG begin=(size==16 && mouse_log && loop_owner==GetCurrentThreadId())?qpc_now():0;
     HRESULT hr = real_get_state(self, size, data);
+    if (begin) { ls.direct_ticks+=qpc_now()-begin; ++ls.direct_calls; }
 
     if (size == 16) { /* DIMOUSESTATE: keyboard shares this vtable */
         LONG now = (LONG)GetTickCount();
@@ -814,13 +841,13 @@ HRESULT WINAPI Proxy_DirectInputCreateA(HINSTANCE hinst, DWORD version, void **o
     HRESULT hr;
 
     if (InterlockedExchange(&once, 1) == 0) {
+        WCHAR path[MAX_PATH];
+        DWORD len = GetModuleFileNameW(NULL, path, MAX_PATH);
         timeBeginPeriod(1);
-        open_log();
         load_settings();
+        init_engine(len && len < MAX_PATH ? path : NULL);
         patch_look_sensitivity();
         patch_subtitles();
-        if (mouse_log)
-            hook_frame_timing();
         if (menu_scale > 0.0f || raw_mouse)
             CloseHandle(CreateThread(NULL, 0, input_thread, NULL, 0, NULL));
     }
