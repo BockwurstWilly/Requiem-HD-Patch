@@ -41,6 +41,7 @@
 #include <mmsystem.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "probe.h"
 
 typedef HRESULT (WINAPI *DirectInputCreateA_t)(HINSTANCE, DWORD, void **, void *);
 typedef HRESULT (STDMETHODCALLTYPE *CreateDevice_t)(void *self, REFGUID guid, void **device, void *outer);
@@ -496,8 +497,8 @@ static void start_raw_mouse(void)
     wc.lpszClassName = "ReqFixRawMouse";
     RegisterClassA(&wc);
     hwnd = CreateWindowExA(0, wc.lpszClassName, "", WS_POPUP, 0, 0, 0, 0, NULL, NULL, self_module, NULL);
-    if (!hwnd)
-        return;
+    if (!hwnd) { stage(15); return; }
+    stage(7);
     dev.usUsagePage = 0x01; /* generic desktop */
     dev.usUsage = 0x02;     /* mouse */
     dev.dwFlags = RIDEV_INPUTSINK;
@@ -516,6 +517,7 @@ static void start_raw_mouse(void)
         if (nt && nt(&dev, 1, sizeof(dev)))
             InterlockedExchange(&raw_active, 1);
     }
+    stage(raw_active ? 8 : 9);
     if (mouse_log) {
         RAWINPUTDEVICE devs[8];
         UINT n = 8, i, got;
@@ -537,6 +539,7 @@ static DWORD WINAPI input_thread(LPVOID unused)
     MSG m;
     HHOOK hook = NULL;
 
+    stage(6);
     if (raw_mouse)
         start_raw_mouse();
     if (menu_scale > 0.0f)
@@ -812,6 +815,7 @@ static HRESULT STDMETHODCALLTYPE Hook_Acquire(void *self)
         Sleep(100);
         hr = real_acquire(self);
     }
+    stage(SUCCEEDED(hr)?13:20);
     if (mouse_log && hr != DI_OK) {
         fprintf(mouse_log, "# Acquire -> %08lx after %lu ms\n", (DWORD)hr, GetTickCount() - start);
         fflush(mouse_log);
@@ -822,6 +826,7 @@ static HRESULT STDMETHODCALLTYPE Hook_Acquire(void *self)
 static HRESULT STDMETHODCALLTYPE Hook_CreateDevice(void *self, REFGUID guid, void **device, void *outer)
 {
     HRESULT hr = real_create_device(self, guid, device, outer);
+    stage(SUCCEEDED(hr)?12:19);
 
     if (FAILED(hr))
         return hr;
@@ -843,18 +848,27 @@ HRESULT WINAPI Proxy_DirectInputCreateA(HINSTANCE hinst, DWORD version, void **o
     if (InterlockedExchange(&once, 1) == 0) {
         WCHAR path[MAX_PATH];
         DWORD len = GetModuleFileNameW(NULL, path, MAX_PATH);
-        timeBeginPeriod(1);
-        load_settings();
-        init_engine(len && len < MAX_PATH ? path : NULL);
-        patch_look_sensitivity();
-        patch_subtitles();
-        if (menu_scale > 0.0f || raw_mouse)
-            CloseHandle(CreateThread(NULL, 0, input_thread, NULL, 0, NULL));
+        probe_begin();
+        if (mode==2) { stage(14); }
+        else {
+            timeBeginPeriod(1);
+            load_settings(); stage(2);
+            if (mode==1) raw_mouse=FALSE;
+            if (!raw_mouse) stage(17);
+            init_engine(len && len < MAX_PATH ? path : NULL); stage(3);
+            patch_look_sensitivity(); stage(4);
+            if (mode!=3) { patch_subtitles(); stage(5); }
+            if (menu_scale > 0.0f || raw_mouse) {
+                HANDLE worker=CreateThread(NULL,0,input_thread,NULL,0,NULL);
+                if (worker) CloseHandle(worker); else stage(16);
+            }
+        }
     }
-    if (!load_real())
-        return E_FAIL;
+    if (!load_real()) { stage(22); return E_FAIL; }
+    stage(10);
     hr = real_create(hinst, version, out, outer);
-    if (SUCCEEDED(hr) && !real_create_device)
+    stage(SUCCEEDED(hr)?11:18);
+    if (mode!=2 && SUCCEEDED(hr) && !real_create_device)
         real_create_device = (CreateDevice_t)patch_vtable(*out, VT_CREATEDEVICE, Hook_CreateDevice);
     return hr;
 }
@@ -864,8 +878,10 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
     if (reason == DLL_PROCESS_ATTACH) {
         self_module = inst;
         DisableThreadLibraryCalls(inst);
-    } else if (reason == DLL_PROCESS_DETACH && mouse_log) {
-        fclose(mouse_log);
+    } else if (reason == DLL_PROCESS_DETACH) {
+        if (!reserved && observer) RemoveVectoredExceptionHandler(observer);
+        if (!reserved && session) UnmapViewOfFile((void *)session);
+        if (mouse_log) fclose(mouse_log);
     }
     return TRUE;
 }

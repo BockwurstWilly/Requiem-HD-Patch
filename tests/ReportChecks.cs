@@ -21,7 +21,7 @@ static class Checks {
             string path=Diagnosis.Save(report,Environment.CurrentDirectory);
             Require(File.ReadAllText(path)==report,"local report");
             var uri=Diagnosis.Mail(report);
-            Require(uri.StartsWith("mailto:bockwurstwilly@posteo.de?subject=Requiem%20HD%202.4%20Beta%201%20R3%20Diagnose&body=",StringComparison.Ordinal),"support recipient and subject");
+            Require(uri.StartsWith("mailto:bockwurstwilly@posteo.de?subject=Requiem%20HD%202.4%20Beta%201%20R4%20Diagnose&body=",StringComparison.Ordinal),"support recipient and subject");
             Require(Uri.UnescapeDataString(uri.Split(new[]{"&body="},StringSplitOptions.None)[1])==report,"mail body complete, URI length "+uri.Length);
             Console.WriteLine("GPU rows "+(report.Split(new[]{"GPU:"},StringSplitOptions.None).Length-1));
             string captured=null;

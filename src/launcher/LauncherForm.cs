@@ -395,9 +395,10 @@ namespace RequiemHD
             }
         }
 
-        void Play()
+        void Play(){ PlayMode(0); }
+        void PlayMode(int mode)
         {
-            if (!SaveAll())
+            if (starting || !SaveAll())
                 return;
             try
             {
@@ -405,7 +406,9 @@ namespace RequiemHD
                 // window is in front - closing earlier hands the focus to whatever window was before.
                 var exe = s.ExePath;
                 var started = DateTime.UtcNow;
-                var game = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = dir, UseShellExecute = true });
+                starting=true;
+                Diagnosis.Session=new Probe(mode);
+                var game = Diagnosis.Session.Start(exe,dir);
                 if (game == null) throw new InvalidOperationException();
                 Diagnosis.Track(game, dir, Path.GetFileName(exe), started);
                 NativeMethods.AllowSetForegroundWindow(game.Id);
@@ -428,6 +431,8 @@ namespace RequiemHD
             }
             catch (Exception ex)
             {
+                starting=false;
+                if(Diagnosis.Session!=null){Diagnosis.Session.Dispose();Diagnosis.Session=null;}
                 foreach (Control control in Controls) control.Enabled = true;
                 if (!Visible) Show();
                 Diagnosis.Failure(dir, "start", ex);

@@ -42,7 +42,10 @@ namespace RequiemHD
                 foreach(bool de in new[]{true,false}){
                     T.German=de;
                     foreach(float factor in new[]{1f,1.25f,1.5f,2f}){
-                        using(var f=new LauncherForm(root,factor))f.LayoutTest();
+                        using(var f=new LauncherForm(root,factor)){
+                            f.LayoutTest();
+                            if(factor==1f)f.DiagnosticTest();
+                        }
                     }
                 }
                 T.German=true;
@@ -194,6 +197,25 @@ namespace RequiemHD
             Select(cbResolution,"manual");TakeValues();
             Checks.Require(s.Resolution=="manual","Custom value");
             Hide();
+        }
+        internal void DiagnosticTest(){
+            using(var t=new System.Windows.Forms.Timer{Interval=150}){
+                bool ok=false;
+                t.Tick+=(sender,e)=>{
+                    var dlg=Application.OpenForms.Cast<Form>().FirstOrDefault(w=>w.Text.StartsWith("R4"));
+                    if(dlg==null)return;
+                    t.Stop();
+                    using(var image=new Bitmap(dlg.Width,dlg.Height)){
+                        dlg.DrawToBitmap(image,new Rectangle(0,0,dlg.Width,dlg.Height));
+                        image.Save(T.German?"R4-DE.png":"R4-EN.png",System.Drawing.Imaging.ImageFormat.Png);
+                    }
+                    ok=dlg.Controls.OfType<BrassButton>().Count()==5;
+                    dlg.Close();
+                };
+                t.Start();
+                ChooseTest();
+                Checks.Require(ok && !starting,"R4 test selection and cancel");
+            }
         }
         internal void StartTest(string name){
             HiddenTest();

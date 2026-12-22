@@ -90,7 +90,7 @@ Write-Host ("== done: {0} ({1:N1} MB) SHA256 {2}" -f $setup, ((Get-Item $setup).
 # --- release package ----------------------------------------------------------------------------
 # out\release\RequiemHD_Patch_<version>\ : setup, readme, third-party notices, checksum  + the same as .zip
 $version = ([regex]::Match((Get-Content "$src\common\Text.cs" -Raw), 'Text = "([^"]+)"')).Groups[1].Value
-$name = "RequiemHD_Patch_2.4.0-beta.1.3"
+$name = "RequiemHD_Patch_2.4.0-beta.1.4"
 $rel = Join-Path $out "release\$name"
 
 New-Item -ItemType Directory -Force "$rel\Lizenzen - Licenses" | Out-Null

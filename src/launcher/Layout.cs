@@ -57,6 +57,7 @@ namespace RequiemHD
         }
         protected override bool ProcessCmdKey(ref Message msg, Keys key)
         {
+            if (key == Keys.F4) { ChooseTest(); return true; }
             if (key == Keys.F1) { ShowPage(4); return true; }
             if (key == Keys.Escape && current == 4) { ShowPage(0); return true; }
             if (key == (Keys.Control | Keys.Tab)) { ShowPage((current + 1) % 4); return true; }
@@ -108,6 +109,7 @@ namespace RequiemHD
                 var b = AddButton(this, names[i], Kind.Tab, starts[i], 62, starts[i + 1] - starts[i] - 5, 54, () => ShowPage(index));
                 b.Symbol = i; tabs.Add(b);
             }
+            AddButton(this,L("Diagnose  F4","Diagnostics  F4"),Kind.Small,770,12,164,26,ChooseTest);
             info = AddButton(this, "?", Kind.Small, 946, 13, 24, 24, () => ShowPage(current == 4 ? 0 : 4));
             hints.SetToolTip(info, T.Get("nav_info") + " (F1)"); info.AccessibleName = T.Get("nav_info");
             var exit = AddButton(this, "×", Kind.Small, 979, 13, 24, 24, Close);

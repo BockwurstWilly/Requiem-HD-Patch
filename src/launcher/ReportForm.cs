@@ -23,6 +23,7 @@ sealed class ReportForm : Form {
         question.AutoSize=false;question.TextAlign=ContentAlignment.MiddleCenter;
         question.Bounds=R(18,63,524,34);
         var note=Theme.Label(L("Ja öffnet eine E-Mail an ","Yes opens an email to ")+recipient,Field,Theme.Text);
+        if(Diagnosis.Mail(report).Length>1900)note.Text=L("Erst kopieren, dann mit Ja den E-Mail-Entwurf öffnen.","Copy first, then choose Yes to open an email draft.");
         note.AutoSize=false;note.TextAlign=ContentAlignment.MiddleCenter;
         note.Bounds=R(12,99,536,26);
         var box=new TextBox{Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,WordWrap=true,
@@ -53,7 +54,11 @@ sealed class ReportForm : Form {
         yes.Click+=(o,e)=>{
             try{
                 var uri=Diagnosis.Mail(report);
-                if(uri.Length>1900)throw new InvalidOperationException();
+                if(uri.Length>1900){
+                    uri=uri.Substring(0,uri.IndexOf("&body=",StringComparison.Ordinal));
+                    note.Text=L("Langer Bericht: Kopieren und in die E-Mail einfügen.","Long report: copy and paste into the draft.");
+                    copy.Focus();
+                }
                 Process.Start(new ProcessStartInfo(uri){UseShellExecute=true});
             }catch{
                 note.Text=L("Bericht kopieren und mailen an ","Copy the report and email it to ")+recipient;

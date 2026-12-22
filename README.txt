@@ -1,6 +1,27 @@
-Requiem: Avenging Angel (GOG) - HD Patch 2.4 Beta 1 R3
+Requiem: Avenging Angel (GOG) - HD Patch 2.4 Beta 1 R4
 
-R3 | Absturzbericht / Crash report
+INTERNE DIAGNOSE / INTERNAL DIAGNOSTICS
+R4 als Update installieren. Im Launcher "Diagnose" oder F4 waehlen.
+Pro Durchlauf nur einen Test starten, Grafikeinstellungen gleich lassen.
+1 Normaler Start. 2 Ohne Raw Input. 3 Nur System-DirectInput (lokale
+DLL leitet weiter, ohne Timer-, Eingabe-, Engine- und Untertitel-Fixes).
+4 Ohne zusaetzliche Untertitel. Die Auswahl wird nicht gespeichert.
+Die normalen Launcher-Einstellungen werden wie beim Spielen uebernommen.
+Auch nach regulaerem Spielende liegt ein Vergleichsbericht unter
+%LOCALAPPDATA%\RequiemHD\Diagnose. Bei langen Berichten "Kopieren" nutzen
+und selbst in eine E-Mail einfuegen. Kein automatischer Versand.
+Zum Zurueckwechseln das R3-Setup als Update ausfuehren.
+"First chance" kann abgefangene Ausnahmen enthalten und belegt keine Ursache.
+
+Install R4 as an update. Click Diagnostics or press F4. Keep graphics fixed.
+1 Normal launch. 2 No raw input. 3 System DirectInput only (proxy forwards
+without timer, input, engine or subtitle fixes). 4 No extra subtitles.
+Each test lasts one launch. Normal launcher settings are saved as usual.
+Even a clean exit saves a local comparison report in the folder above.
+First-chance exceptions may be handled. They do not prove a crash cause.
+Copy long reports manually. Run the R3 installer again to return to R3.
+
+R4 | Absturzbericht / Crash report
 Die Zeile "Startup" zeigt die erste Beobachtung des Spielfensters und
 ausgewaehlter DLLs in den ersten 5 Sekunden. Zeiten ab Start der Beobachtung
 in Millisekunden. * kennzeichnet DLLs aus dem Spielordner. Die Stichproben

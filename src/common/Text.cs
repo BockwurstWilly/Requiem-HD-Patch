@@ -5,7 +5,7 @@ namespace RequiemHD
 {
     static class Version
     {
-        public const string Text = "2.4 Beta 1 R3";
+        public const string Text = "2.4 Beta 1 R4";
     }
 
     /// <summary>UI texts, German or English depending on the Windows display language.</summary>

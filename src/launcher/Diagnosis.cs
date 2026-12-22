@@ -17,6 +17,21 @@ using Microsoft.Win32;
 namespace RequiemHD {
 static class Diagnosis {
     static Process child;
+    internal static Probe Session;
+    internal static string WindowsName(){
+        var v=Environment.OSVersion.Version;
+        string os="Windows",release="",build=v.ToString();
+        try{
+            using(var root=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,Environment.Is64BitOperatingSystem?RegistryView.Registry64:RegistryView.Registry32))
+            using(var k=root.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")){
+                if((string)k.GetValue("InstallationType")=="Client" && v.Major==10)
+                    os+=v.Build>=22000?" 11":" 10";
+                if(k.GetValue("DisplayVersion") is string display)release=" "+Clean(display);
+                build=v.Build+"."+(k.GetValue("UBR") is int rev ? rev.ToString() : "?");
+            }
+        }catch(Exception){}
+        return os+release+" (Build "+build+") "+(Environment.Is64BitOperatingSystem?"x64":"x86");
+    }
     static StartupTrace trace;
     static string folder, executable;
     static DateTime start;
@@ -34,11 +49,15 @@ static class Diagnosis {
                 p.WaitForExit();
                 var stop=p.ExitTime.ToUniversalTime();
                 var sec=(stop-start).TotalSeconds;
-                if(!Reportable(p.ExitCode,sec))return;
+                if(!Reportable(p.ExitCode,sec) && Session==null)return;
                 string exe=executable;
                 string outcome=string.Format(CultureInfo.InvariantCulture,
                     "{0} | {1:0.00} s | Exit 0x{2:X8}",exe,sec,p.ExitCode);
-                var b=Collect(folder,outcome+"\r\n"+trace.Summary());
+                var b=Collect(folder,outcome+"\r\n"+trace.Summary()+(Session==null?"":"\r\n"+Session.Summary(trace)));
+                if(!Reportable(p.ExitCode,sec)){
+                    Save(b.ToString(),Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+                    return;
+                }
                 string fault=null;
                 for(int i=0;i<4 && fault==null;i++){
                     if(i>0)Thread.Sleep(750);
@@ -47,6 +66,7 @@ static class Diagnosis {
                 b.AppendLine("Event 1000: "+(fault??L("kein passender Eintrag verfügbar","no matching event available")));
                 Present(b.ToString());
             } catch(Exception e){ Failure(folder,"Monitor",e); }
+            finally{if(Session!=null){Session.Dispose(); Session=null;}}
         }
     }
     internal static void Failure(string dir,string step,Exception e) {
@@ -136,9 +156,9 @@ static class Diagnosis {
         return s.Length==0?"GPU: ?\r\n":s.ToString();
     }
     internal static StringBuilder Collect(string dir,string outcome){
-        var b=new StringBuilder("Requiem HD 2.4 Beta 1 R3\r\n");
+        var b=new StringBuilder("Requiem HD 2.4 Beta 1 R4\r\n");
         b.AppendLine(outcome);
-        b.AppendLine("Windows "+Environment.OSVersion.Version+(Environment.Is64BitOperatingSystem?" x64":" x86"));
+        b.AppendLine(WindowsName());
         string gpu=null;
         var worker=new Thread(()=>{gpu=Adapters();}){IsBackground=true};
         worker.Start();
@@ -153,6 +173,7 @@ static class Diagnosis {
                 b.AppendLine(key+"="+Clean(ini.Get("General",key)));
             foreach(var key in new[]{"Resolution","Antialiasing","ForceVerticalSync"})
                 b.AppendLine(key+"="+Clean(ini.Get(section,key)));
+            b.AppendLine("Files on disk (not load status):");
             foreach(var n in new[]{"RequiemLauncher.exe","3DFX.exe",Game.GlideAlias,"D3D.exe","Glide2x.dll","Glide.dll","Glide3x.dll","DDraw.dll","D3DImm.dll","mss32.dll","dinput.dll","dsound.dll","dsoal-aldrv.dll"}){
                 string file=Path.Combine(dir,n);
                 if(!File.Exists(file)){b.AppendLine(n+" -"); continue;}
@@ -176,7 +197,7 @@ static class Diagnosis {
         return file;
     }
     internal static string Mail(string report){
-        return "mailto:"+Recipient+"?subject=Requiem%20HD%202.4%20Beta%201%20R3%20Diagnose&body="+Uri.EscapeDataString(report);
+        return "mailto:"+Recipient+"?subject=Requiem%20HD%202.4%20Beta%201%20R4%20Diagnose&body="+Uri.EscapeDataString(report);
     }
     static void Present(string report){
         string path;
